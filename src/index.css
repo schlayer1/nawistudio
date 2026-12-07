@@ -1,0 +1,49 @@
+@import './styles/kit.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #E2EBF0 0%, #D3E0E8 100%);
+    color: #091D2E;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Druck-Isolation für DIN-A4 Arbeitsblätter */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  .print-hidden,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print-only,
+  #printable-worksheet {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .worksheet-card-item {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

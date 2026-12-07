@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+
+PATTERN='(AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})'
+
+if [ "$1" = "--scan-all" ]; then
+  if git grep -n -E "$PATTERN" -- ':!.githooks/pre-commit'; then
+    echo "FEHLER: Möglicher API-Key oder privater Schlüssel im Repository gefunden!"
+    exit 1
+  fi
+  echo "Secret-Check OK: Keine API-Keys oder privaten Schlüssel im Repository."
+  exit 0
+fi
+
+# Blockiere versehentlich gestagte .env-Dateien (außer .env.example)
+FORBIDDEN_ENV=$(git diff --cached --name-only | grep -E '^\.env(\..*)?$' | grep -v '^\.env\.example$' || true)
+if [ -n "$FORBIDDEN_ENV" ]; then
+  echo "FEHLER: Commit abgebrochen! Lokale .env-Datei darf nicht ins Git-Repository:"
+  echo "$FORBIDDEN_ENV"
+  exit 1
+fi
+
+# Prüfe alle hinzugefügten Zeilen im Commit auf bekannte Key-Muster
+MATCHES=$(git diff --cached -U0 -- ':!.githooks/pre-commit' | grep -E '^\+' | grep -vE '^\+\+\+' | grep -E "$PATTERN" || true)
+if [ -n "$MATCHES" ]; then
+  echo "FEHLER: Commit abgebrochen! Möglicher API-Key oder privater Schlüssel im Diff erkannt:"
+  echo "$MATCHES"
+  echo "Hinweis: Keys gehören ausschließlich in .env.local bzw. Vercel Environment Variables."
+  exit 1
+fi
